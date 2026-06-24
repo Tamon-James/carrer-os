@@ -18,7 +18,7 @@ final class CareerRepository {
         SELECT a.application_id item_id,a.title,a.deadline_at,c.company_id,c.name company_name,'応募' item_type FROM applications a JOIN companies c ON c.company_id=a.company_id WHERE a.user_id=? AND a.rejected=0 AND a.deadline_at IS NOT NULL
         UNION ALL SELECT f.step_id,f.title,f.deadline_at,c.company_id,c.name,'選考' FROM flow_steps f JOIN companies c ON c.company_id=f.company_id WHERE f.user_id=? AND f.status<>'done' AND f.deadline_at IS NOT NULL
         UNION ALL SELECT t.task_id,t.title,t.due_at,c.company_id,c.name,'タスク' FROM tasks t LEFT JOIN companies c ON c.company_id=t.company_id WHERE t.user_id=? AND t.done=0 AND t.hidden=0 AND t.due_at IS NOT NULL
-       ) deadlines ORDER BY deadline_at LIMIT 8", [$uid,$uid,$uid]
+       ) deadlines ORDER BY deadline_at", [$uid,$uid,$uid]
     );
     $nextSteps = $this->all(
       "SELECT f.*,a.title application_title,c.company_id,c.name company_name

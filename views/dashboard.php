@@ -1,4 +1,4 @@
-<?php require __DIR__.'/layout/start.php'; ?>
+<?php require __DIR__.'/layout/start.php'; $visibleDeadlines=array_slice($deadlines,0,5); $hiddenDeadlineCount=max(0,count($deadlines)-count($visibleDeadlines)); ?>
 <main class="shell">
   <section class="hero">
     <div><span class="eyebrow">TODAY</span><h1>今日のオペレーション</h1><p>予定、締切、次の選考をここから処理できます。</p></div>
@@ -15,7 +15,7 @@
       <div class="stack"><?php foreach($events as $row): ?><a class="list-card" href="<?=!empty($row['company_id'])?'company.php?id='.(int)$row['company_id']:'#calendar'?>"><span class="time"><?=h(substr($row['start_at'],11,5))?></span><span><strong><?=h($row['title'])?></strong><small><?=h($row['company_name']??'個人予定')?><?=!empty($row['application_title'])?' / '.h($row['application_title']):''?></small></span></a><?php endforeach; ?><?php if(!$events):?><p class="empty">今日の予定はありません。</p><?php endif;?></div>
     </section>
     <section class="panel"><div class="section-head"><h2>直近の締切</h2></div>
-      <div class="stack"><?php foreach($deadlines as $row): ?><a class="list-card" href="<?=$row['company_id']?'company.php?id='.(int)$row['company_id']:'#'?>"><span class="status danger"><?=h(substr($row['deadline_at'],5,11))?></span><span><strong><?=h($row['company_name']??'個人タスク')?></strong><small><?=h($row['item_type'])?> / <?=h($row['title'])?></small></span></a><?php endforeach;?><?php if(!$deadlines):?><p class="empty">締切は登録されていません。</p><?php endif;?></div>
+      <div class="stack"><?php foreach($visibleDeadlines as $row): ?><a class="list-card" href="<?=$row['company_id']?'company.php?id='.(int)$row['company_id']:'#'?>"><span class="status danger"><?=h(substr($row['deadline_at'],5,11))?></span><span><strong><?=h($row['company_name']??'個人タスク')?></strong><small><?=h($row['item_type'])?> / <?=h($row['title'])?></small></span></a><?php endforeach;?><?php if($hiddenDeadlineCount>0):?><p class="more-row">and more（ほか <?=$hiddenDeadlineCount?> 件）</p><?php endif;?><?php if(!$deadlines):?><p class="empty">締切は登録されていません。</p><?php endif;?></div>
     </section>
     <section class="panel wide"><div class="section-head"><h2>次の選考</h2></div>
       <div class="flow-row"><?php foreach($nextSteps as $row): ?><a class="flow-card" href="company.php?id=<?=(int)$row['company_id']?>"><span class="status <?=h($row['status'])?>"><?=h($row['status'])?></span><strong><?=h($row['title'])?></strong><small><?=h($row['company_name'])?> / <?=h($row['application_title'])?></small><span><?=h(fmt_datetime($row['scheduled_at']??$row['deadline_at']))?></span></a><?php endforeach;?><?php if(!$nextSteps):?><p class="empty">未完了の選考はありません。</p><?php endif;?></div>
