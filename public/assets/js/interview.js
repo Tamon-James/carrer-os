@@ -7,16 +7,29 @@
   const prep=root.querySelector('[data-prep-column]');
   const scheduler=root.querySelector('[data-scheduler]');
   const tentativeDialog=document.getElementById('tentative-event-dialog');
-  let timer=null,last=body.value,lastTitle=title.value;
+  let timer=null,last=body.value,lastTitle=title.value,inFlight=null;
+  function hasUnsavedChanges(){return body.value!==last||title.value!==lastTitle||!idInput.value;}
   async function save(){
-    if(body.value===last&&title.value===lastTitle&&idInput.value)return true;
+    if(inFlight){
+      const saved=await inFlight;
+      return saved&&(!hasUnsavedChanges()||save());
+    }
+    if(!hasUnsavedChanges())return true;
+    const snapshot={title:title.value,body:body.value};
     state.textContent='保存中...';
-    try{
-      const response=await fetch('api/interview-draft.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf},body:JSON.stringify({company_id:root.dataset.companyId||null,application_id:root.dataset.applicationId||null,title:title.value,body:body.value})});
-      const data=await response.json();
-      if(!response.ok)throw new Error(data.error||'保存失敗');
-      idInput.value=data.draft_id;last=body.value;lastTitle=title.value;state.textContent='保存済み '+data.saved_at;return true;
-    }catch(error){state.textContent='保存失敗';return false;}
+    inFlight=(async function(){
+      try{
+        const response=await fetch('api/interview-draft.php',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf},body:JSON.stringify({company_id:root.dataset.companyId||null,application_id:root.dataset.applicationId||null,...snapshot})});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'保存失敗');
+        idInput.value=data.draft_id;last=snapshot.body;lastTitle=snapshot.title;
+        state.textContent=hasUnsavedChanges()?'未保存':'保存済み '+data.saved_at;
+        return true;
+      }catch(error){state.textContent='保存失敗';return false;}
+    })();
+    const saved=await inFlight;
+    inFlight=null;
+    return saved&&(!hasUnsavedChanges()||save());
   }
   function queue(){state.textContent='未保存';clearTimeout(timer);timer=setTimeout(save,1200);}
   function stamp(){const now=new Date();return '['+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'] ';}
